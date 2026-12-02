@@ -1,14 +1,18 @@
 // db/client.ts – opens the database file and creates the tables.
 // Same setup as in lesson 8 and the Notes app (lesson 9).
-import { openDatabaseSync } from "expo-sqlite";
-import { drizzle } from "drizzle-orm/expo-sqlite";
+// On the phone the database opens at once. In the browser (only used for
+// testing) SQLite runs in a web worker, which must finish loading first:
+// initDatabase() waits for it once, before the app is drawn.
+import { Platform } from "react-native";
+import { openDatabaseAsync, openDatabaseSync, SQLiteDatabase } from "expo-sqlite";
+import { drizzle, ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 
+const NAME = "pocket-gallery.db";
 // enableChangeListener is needed for useLiveQuery (the Saved list follows by itself).
-const expoDb = openDatabaseSync("pocket-gallery.db", { enableChangeListener: true });
+const OPTIONS = { enableChangeListener: true };
 
-// Create the tables the first time the app starts.
 // This SQL must match db/schema.ts!
-expoDb.execSync(`
+const CREATE_TABLES = `
   CREATE TABLE IF NOT EXISTS saved_artworks (
     id INTEGER PRIMARY KEY,
     title TEXT NOT NULL,
@@ -31,6 +35,27 @@ expoDb.execSync(`
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
-`);
+`;
 
-export const db = drizzle(expoDb);
+// db is what the rest of the app uses.
+export let db: ExpoSQLiteDatabase;
+let expoDb: SQLiteDatabase | null = null;
+
+function open() {
+  expoDb = openDatabaseSync(NAME, OPTIONS);
+  expoDb.execSync(CREATE_TABLES); // create the tables the first time the app starts
+  db = drizzle(expoDb);
+}
+
+// On the phone: open straight away, so the first screen can read settings.
+if (Platform.OS !== "web") open();
+
+export function isDatabaseReady() {
+  return expoDb !== null;
+}
+
+export async function initDatabase() {
+  if (expoDb) return;
+  await openDatabaseAsync(NAME, OPTIONS); // browser only: wait for the worker
+  open();
+}
