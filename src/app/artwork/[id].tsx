@@ -2,7 +2,7 @@
 // Order of information: picture, title and artist, Save, facts, longer texts.
 // Facts that the museum does not have are not shown (FactRow returns nothing).
 import { useState } from "react";
-import { Linking, ScrollView, View } from "react-native";
+import { Linking, ScrollView, useWindowDimensions, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useArtwork } from "../../hooks/useArtwork";
 import { useIsSaved, useSaveActions } from "../../hooks/useSaved";
@@ -29,10 +29,18 @@ export default function ArtworkScreen() {
   const { save, remove, undo, removed, saveError } = useSaveActions();
   const [comfort, setComfort] = useState(false);
   const [saving, setSaving] = useState(false);
+  const screen = useWindowDimensions();
 
   if (status === "loading") return <StateView kind="loading" message="Loading the artwork…" />;
   if (status === "error" || !a)
     return <StateView kind="error" title="The artwork did not open" message={error ?? ""} actionLabel="Try again" onAction={retry} />;
+
+  // The picture may use at most half of the screen height, so that the
+  // title and the Save button are visible without scrolling (hierarchy).
+  const ratio = a.aspectRatio ?? 1;
+  const available = screen.width - 2 * t.space.l;
+  const picHeight = Math.min(available / ratio, screen.height * 0.5);
+  const picWidth = Math.round(picHeight * ratio);
 
   async function onSave() {
     if (!a) return;
@@ -44,13 +52,16 @@ export default function ArtworkScreen() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: t.space.l, gap: t.space.m, paddingBottom: 120 }}>
+        <View style={{ alignItems: "center" }}>
         <ArtworkImage
           uri={a.imageUrl}
           title={a.title}
-          aspectRatio={a.aspectRatio}
+          aspectRatio={ratio}
+          width={picWidth}
           onPress={() => setComfort(true)}
           pressLabel={pictureLabel(a.title) + ". Opens the picture full screen"}
         />
+        </View>
         {a.imageUrl ? <AppText variant="small">Tap the picture to see it full screen.</AppText> : null}
 
         <View>
