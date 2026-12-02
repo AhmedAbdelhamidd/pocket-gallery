@@ -83,7 +83,11 @@ export function useArtworkSearch() {
       return;
     }
     if (query.trim() === lastRun.current) return;
-    const timer = setTimeout(() => run(query), DEBOUNCE_MS);
+    // Check again when the pause is over: the Search button may already
+    // have run this search (break-it test: it ran twice).
+    const timer = setTimeout(() => {
+      if (query.trim() !== lastRun.current) run(query);
+    }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [query]);
 
