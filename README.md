@@ -1,56 +1,70 @@
-# Welcome to your Expo app 👋
+# Pocket Gallery
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A mobile app for exploring the open collection of the Cleveland Museum of Art.
+Search artworks, look at the pictures big, read about the works and save your favourites.
+Built with React Native and Expo for the UI Programming course (Savonia, autumn 2026).
 
-## Get started
+**Expo SDK version: 58** (`expo ~58.1.1`, React Native 0.88). Works in Expo Go for SDK 58.
 
-1. Install dependencies
+## How to run the app
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+You need Node.js 22.13 or newer (or 24.3+) and the Expo Go app (SDK 58) on your phone.
 
 ```bash
-npm run reset-project
+git clone <this repository>
+cd pocket-gallery
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Scan the QR code with Expo Go (Android) or the camera (iPhone, signed in to the same Expo account
+as `npx expo login`). If the phone cannot reach the computer over Wi-Fi, use USB on Android:
 
-### Other setup steps
+```bash
+adb reverse tcp:8081 tcp:8081
+npx expo start --localhost --android
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+The phone needs internet for searching. Saved works also open without internet.
 
-## Learn more
+### Browser (only for quick layout tests)
 
-To learn more about developing your project with Expo, look at the following resources:
+`npx expo start --web` also runs the app in Chrome, Edge or Firefox (`metro.config.js` adds the
+headers the database needs, as in lesson 8). The museum's single-artwork address does not send a
+CORS header, so in a browser a work that is not saved may not open. On a phone this is not a problem.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Features
 
-## Join the community
+- **Search** the collection (works with a picture and a CC0 licence), 20 results at a time, "Show 20 more".
+- **Detail** screen with a big picture and all facts the museum has. Missing facts are not shown.
+- **Comfort view** (for Raili): tap the picture to see it full screen with a big Close button.
+- **Save and remove** with an Undo bar. Saved works and their pictures are stored on the phone
+  (SQLite with Drizzle) and open without a network.
+- **Settings**: High contrast and Data saver (pictures in the result list load only when tapped).
+  Both are saved in the database.
+- **Continue** (for Mikko): after a restart the app opens at the last search.
+- Loading, empty, error and success states everywhere, with a way to recover.
 
-Join our community of developers creating universal apps.
+## Code structure
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```
+src/
+  app/          screens (Expo Router: every file is a screen) – no fetch, no SQL
+    (tabs)/     Search (index.tsx), Saved, Settings
+    artwork/    [id].tsx – detail screen
+  components/   reusable UI pieces (ArtworkRow, AppButton, StateView, UndoBar, ComfortView …)
+  hooks/        state and logic for the screens (useArtworkSearch, useArtwork, useSaved, useSettings)
+  api/          museum.ts – the only file that talks to the museum API
+  db/           schema.ts, client.ts, saved.ts, settings.ts – SQLite with Drizzle
+  theme/        theme.ts – colours, text sizes and spacing (normal and high contrast)
+  utils/        plain-language error messages, local copies of saved pictures
+design/         sketches made before the screen code
+```
+
+The pattern is MVVM: `api` and `db` are the model, the hooks are the view models and the screens
+and components are the view.
+
+## Data source
+
+Artworks and pictures: [Cleveland Museum of Art Open Access API](https://openaccess-api.clevelandart.org)
+(CC0). No API key is needed.
