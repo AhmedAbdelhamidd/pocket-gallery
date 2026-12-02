@@ -65,7 +65,9 @@ export default function ArtworkScreen() {
         {a.imageUrl ? <AppText variant="small">Tap the picture to see it full screen.</AppText> : null}
 
         <View>
-          <AppText variant="heading" accessibilityRole="header">
+          {/* A very long title (some are over 200 characters) gets the smaller
+              title size, so the Save button is not pushed far down (break-it test). */}
+          <AppText variant={a.title.length > 80 ? "title" : "heading"} accessibilityRole="header">
             {a.title}
           </AppText>
           {a.creator ? <AppText>{a.creator}</AppText> : null}

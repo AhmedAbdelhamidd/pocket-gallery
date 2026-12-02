@@ -38,13 +38,30 @@ export function ArtworkImage({ uri, title, aspectRatio, width = "100%", waitForT
     padding: 0,
   };
 
-  if (!uri || failed) {
+  if (!uri) {
     return (
-      <View style={box} accessible accessibilityLabel={failed ? "The picture could not load" : "No picture for this work"}>
+      <View style={box} accessible accessibilityLabel="No picture for this work">
         <AppText variant="small" style={{ textAlign: "center", padding: t.space.xs }}>
-          {failed ? "Picture could not load" : "No picture"}
+          No picture
         </AppText>
       </View>
+    );
+  }
+
+  // The picture failed (for example the network dropped): a tap tries again.
+  // Break-it test: before this fix the box stayed empty after the network came back.
+  if (failed) {
+    return (
+      <Pressable
+        style={box}
+        onPress={() => setFailed(false)}
+        accessibilityRole="button"
+        accessibilityLabel={"The picture of " + title + " could not load. Tap to try again."}
+      >
+        <AppText variant="small" style={{ textAlign: "center", padding: t.space.xs }}>
+          Picture did not load. Tap to try again
+        </AppText>
+      </Pressable>
     );
   }
 
