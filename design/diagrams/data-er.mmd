@@ -1,0 +1,33 @@
+erDiagram
+  MUSEUM_ARTWORK ||--o| SAVED_ARTWORKS : "copied when saved"
+  MUSEUM_ARTWORK {
+    int id PK "fetched, never stored as such"
+    text title
+    json creators "often empty"
+    text creation_date
+    json images "web url, width, height as text"
+    text current_location "often empty"
+    text description "may contain HTML"
+  }
+  SAVED_ARTWORKS {
+    int id PK "museum id"
+    text title "NOT NULL"
+    text creator
+    text date
+    text image_url
+    text local_image "copy of the picture on the phone"
+    real aspect_ratio
+    text type
+    text technique
+    text measurements
+    text department
+    text location
+    text description
+    text did_you_know
+    text museum_url
+    int saved_at "NOT NULL, ms"
+  }
+  SETTINGS {
+    text key PK "highContrast, dataSaver, lastQuery"
+    text value "NOT NULL"
+  }

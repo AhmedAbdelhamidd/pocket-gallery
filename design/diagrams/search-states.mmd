@@ -1,0 +1,15 @@
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Loading: pause in typing or Search button
+  Loading --> Loading: new words (old request cancelled)
+  Loading --> Success: results came
+  Loading --> Empty: 0 results
+  Loading --> Error: no network, timeout or server error
+  Error --> Loading: Try again
+  Empty --> Idle: Clear search
+  Success --> Loading: new words
+  Success --> Idle: Clear search
+  Success --> LoadingMore: Show 20 more
+  LoadingMore --> Success: next 20 added
+  LoadingMore --> MoreError: loading more failed
+  MoreError --> LoadingMore: Try again
